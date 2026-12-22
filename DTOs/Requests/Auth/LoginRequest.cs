@@ -1,0 +1,10 @@
+﻿namespace DrinksOrdering.DTOs.Requests.Auth
+{
+    public class LoginRequest
+    {
+        public int EstablishmentId { get; set; }
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+    
+}
