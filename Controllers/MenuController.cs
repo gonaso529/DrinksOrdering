@@ -2,6 +2,7 @@ using DrinksOrdering.Data;
 using DrinksOrdering.DTOs.Common;
 using DrinksOrdering.DTOs.Responses;
 using DrinksOrdering.DTOs.Responses.Product;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +12,22 @@ namespace DrinksOrdering.Controllers;
 [Route("api/menu")]
 public class MenuController(AppDbContext db) : ControllerBase
 {
-    [HttpGet("GetMenu")]
-    public async Task<IActionResult> GetMenu(CancellationToken ct)
+    [AllowAnonymous]
+    [HttpGet("GetMenu/{establishmentId}")]
+    public async Task<IActionResult> GetMenu(int establishmentId, CancellationToken ct)
     {
+        if (establishmentId <= 0)
+        {
+            return BadRequest(
+                ApiResponse<object>.Fail(
+                    "El establecimiento indicado no es válido."
+                )
+            );
+        }
+
         var entities = await db.Categories
             .AsNoTracking()
+            .Where(c => c.EstablishmentId == establishmentId)
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
             .Select(c => new CategoryResponse
@@ -24,7 +36,9 @@ public class MenuController(AppDbContext db) : ControllerBase
                 Name = c.Name,
                 SortOrder = c.SortOrder,
                 Products = c.Products
-                    .Where(p => p.IsAvailable)
+                    .Where(p =>
+                        p.EstablishmentId == establishmentId &&
+                        p.IsAvailable)
                     .OrderBy(p => p.Name)
                     .Select(p => new ProductResponse
                     {
