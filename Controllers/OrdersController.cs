@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using DrinksOrdering.Enums;
 using DrinksOrdering.DTOs.Requests.Orders;
 using DrinksOrdering.DTOs.Requests.Paging;
+using Microsoft.AspNetCore.Authorization;
 
 namespace DrinksOrdering.Controllers;
 
@@ -42,6 +43,7 @@ public class OrdersController(IOrderService orderService) : ControllerBase
             }
         }
 
+    [Authorize]
     [HttpGet("GetAllOrders")]
     public async Task<IActionResult> GetAllOrders([FromQuery] GetOrdersQuery query, CancellationToken ct)
     {
@@ -150,7 +152,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
             );
         }
 
-    [HttpPost("UpdateStatusOrder")]
+        [Authorize]
+        [HttpPost("UpdateStatusOrder")]
         public async Task<IActionResult> UpdateStatusOrder(int id, UpdateOrderStatusRequest request, CancellationToken ct)
         {
             if (!Enum.IsDefined(typeof(OrderStatus), request.Status))
@@ -175,7 +178,8 @@ public class OrdersController(IOrderService orderService) : ControllerBase
                 )
             );
         }
-
+        
+        [Authorize]
         [HttpPost("UpdatePaymentStatus")]
         public async Task<IActionResult> UpdatePaymentStatus(int id, UpdatePaymentStatusRequest request, CancellationToken ct)
         {

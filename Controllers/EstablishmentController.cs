@@ -22,7 +22,7 @@ namespace DrinksOrdering.Controllers
         }
 
         // Endpoint temporal para pruebas.
-        [AllowAnonymous]
+        [Authorize]
         [HttpPost("CreateEstablishmentAsync")]
         public async Task<IActionResult> CreateEstablishmentAsync(
             [FromBody] CreateEstablishmentRequest request,
