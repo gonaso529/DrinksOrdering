@@ -18,7 +18,7 @@ public class OrderService: IOrderService
         this.db = db;
     }
     public async Task<CreateOrderResult> CreateAsync(
-    CreateOrderRequest request,
+    CreateOrderRequest request, int? tenantId,
     CancellationToken ct)
     {
         if (request.ClientRequestId == Guid.Empty)
@@ -39,7 +39,7 @@ public class OrderService: IOrderService
             .Include(o => o.Details)
             .FirstOrDefaultAsync(
                 o => o.CustomerSessionId == session.Id &&
-                     o.ClientRequestId == request.ClientRequestId,
+                     o.ClientRequestId == request.ClientRequestId && o.EstablishmentId == tenantId,
                 ct);
 
         if (existingOrder != null)
@@ -59,7 +59,8 @@ public class OrderService: IOrderService
             ClientRequestId = request.ClientRequestId,
             OrderStatus = OrderStatus.Pending,
             PaymentStatus = PaymentStatus.Pending,
-            CreatedAtUtc = DateTime.UtcNow
+            CreatedAtUtc = DateTime.UtcNow,
+            EstablishmentId = tenantId.Value
         };
 
         foreach (var item in request.Items)
@@ -70,7 +71,7 @@ public class OrderService: IOrderService
 
             var product = await db.Products
                 .SingleOrDefaultAsync(
-                    p => p.Id == item.ProductId && p.IsAvailable,
+                    p => p.Id == item.ProductId && p.IsAvailable && p.EstablishmentId == tenantId,
                     ct)
                 ?? throw new KeyNotFoundException(
                     $"El producto {item.ProductId} no está disponible.");

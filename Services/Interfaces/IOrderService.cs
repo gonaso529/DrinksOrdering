@@ -8,7 +8,7 @@ namespace DrinksOrdering.Services.Interfaces
 {
     public interface IOrderService
     {
-        Task<CreateOrderResult> CreateAsync(CreateOrderRequest request, CancellationToken ct);
+        Task<CreateOrderResult> CreateAsync(CreateOrderRequest request, int? tenantId, CancellationToken ct);
         Task<PagedResult<Order>> GetAllOrderAsync(GetOrdersQuery query, int tenantId, CancellationToken ct);
         Task<Order?> GetOrderByIdAsync(int id, int tenantId, CancellationToken ct);
         Task<Order?> UpdateStatusAsync(int id, OrderStatus status, int tenantId, CancellationToken ct);
