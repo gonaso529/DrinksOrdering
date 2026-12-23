@@ -108,14 +108,14 @@ public class OrderService: IOrderService
         };
     }
 
-    public async Task<PagedResult<Order>> GetAllOrderAsync(GetOrdersQuery query, CancellationToken ct)
+    public async Task<PagedResult<Order>> GetAllOrderAsync(GetOrdersQuery query, int tenantId, CancellationToken ct)
     {
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
         var ordersQuery = db.Orders
             .AsNoTracking()
-            .AsQueryable();
+            .AsQueryable().Where(o => o.EstablishmentId == tenantId);
 
         // Filtro por estado de orden (Enum)
         if (query.OrderStatus.HasValue)
@@ -187,21 +187,21 @@ public class OrderService: IOrderService
         };
     }
 
-    public async Task<Order?> GetOrderByIdAsync(int id, CancellationToken ct)
+    public async Task<Order?> GetOrderByIdAsync(int id, int tenantId, CancellationToken ct)
     {
         return await db.Orders
             .AsNoTracking()
             .Include(o => o.Details)
                 .ThenInclude(d => d.Options)
-            .FirstOrDefaultAsync(o => o.Id == id, ct);
+            .FirstOrDefaultAsync(o => o.Id == id && o.EstablishmentId == tenantId, ct);
     }
 
-    public async Task<Order?> UpdateStatusAsync(int id, OrderStatus status, CancellationToken ct)
+    public async Task<Order?> UpdateStatusAsync(int id, OrderStatus status, int tenantId, CancellationToken ct)
     {
         var order = await db.Orders
             .Include(o => o.Details)
                 .ThenInclude(d => d.Options)
-            .FirstOrDefaultAsync(o => o.Id == id, ct);
+            .FirstOrDefaultAsync(o => o.Id == id && o.EstablishmentId == tenantId , ct);
 
         if (order == null)
             return null;
@@ -213,12 +213,12 @@ public class OrderService: IOrderService
         return order;
     }
 
-    public async Task<Order?> UpdatePaymentStatusAsync(int id, PaymentStatus paymentStatus, CancellationToken ct)
+    public async Task<Order?> UpdatePaymentStatusAsync(int id, PaymentStatus paymentStatus, int tenantId, CancellationToken ct)
     {
         var order = await db.Orders
             .Include(o => o.Details)
                 .ThenInclude(d => d.Options)
-            .FirstOrDefaultAsync(o => o.Id == id, ct);
+            .FirstOrDefaultAsync(o => o.Id == id && o.EstablishmentId == tenantId, ct);
 
         if (order == null)
             return null;

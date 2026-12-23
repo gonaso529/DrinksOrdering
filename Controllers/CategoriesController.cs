@@ -18,7 +18,7 @@ namespace DrinksOrdering.Controllers
         private int? TenantId => currentTenant.EstablishmentId;
         
         [Authorize]
-        [HttpPost("AddCategory")]
+        [HttpPost("CreateCategory")]
         public async Task<IActionResult> CreateCategory(
             CategoryRequest request,
             CancellationToken ct)
@@ -67,21 +67,27 @@ namespace DrinksOrdering.Controllers
             }
         }
 
-        [HttpGet("GetCategory/{id}")]
+        [AllowAnonymous]
+        [HttpGet("GetCategory/{establishmentId}/{id}")]
         public async Task<IActionResult> GetCategory(
-            int id,
-            CancellationToken ct)
+    int establishmentId,
+    int id,
+    CancellationToken ct)
         {
-            if (TenantId == null)
-                return Forbid();
+            if (establishmentId <= 0 || id <= 0)
+            {
+                return BadRequest(
+                    ApiResponse<object>.Fail(
+                        "Los parámetros indicados no son válidos."));
+            }
 
             var entity = await db.Categories
                 .AsNoTracking()
                 .Include(c => c.Products.Where(
-                    p => p.EstablishmentId == TenantId.Value))
+                    p => p.EstablishmentId == establishmentId))
                 .FirstOrDefaultAsync(
                     c => c.Id == id &&
-                         c.EstablishmentId == TenantId.Value,
+                         c.EstablishmentId == establishmentId,
                     ct);
 
             if (entity == null)
@@ -215,16 +221,20 @@ namespace DrinksOrdering.Controllers
             }
         }
 
-        [HttpGet("GetCategories")]
-        public async Task<IActionResult> GetCategories(
-            CancellationToken ct)
+        [AllowAnonymous]
+        [HttpGet("GetCategories/{establishmentId}")]
+        public async Task<IActionResult> GetCategories(int establishmentId, CancellationToken ct)
         {
-            if (TenantId == null)
-                return Forbid();
+            if (establishmentId <= 0)
+            {
+                return BadRequest(
+                    ApiResponse<object>.Fail(
+                        "El establecimiento indicado no es válido."));
+            }
 
             var entities = await db.Categories
                 .AsNoTracking()
-                .Where(c => c.EstablishmentId == TenantId.Value)
+                .Where(c => c.EstablishmentId == establishmentId)
                 .OrderBy(c => c.SortOrder)
                 .ThenBy(c => c.Name)
                 .ToListAsync(ct);
