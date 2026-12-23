@@ -1,311 +1,202 @@
-﻿using DrinksOrdering.Data;
-using DrinksOrdering.DTOs.Common;
-using DrinksOrdering.Models;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using DrinksOrdering.DTOs.Responses.Product;
+﻿using DrinksOrdering.DTOs.Common;
 using DrinksOrdering.DTOs.Requests.Product;
+using DrinksOrdering.DTOs.Responses.Product;
+using DrinksOrdering.Services;
 using DrinksOrdering.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
-namespace DrinksOrdering.Controllers
+namespace DrinksOrdering.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/products")]
+public class ProductsController(
+    IProductsService productsService,
+    ICurrentTenantService currentTenant) : ControllerBase
 {
-    [ApiController]
-    [Route("api/products")]
-    public class ProductsController(AppDbContext db, ICurrentTenantService currentTenant) : ControllerBase
+    private int? TenantId => currentTenant.EstablishmentId;
+
+    [HttpPost("AddProduct")]
+    public async Task<IActionResult> CreateProduct(
+        ProductRequest request,
+        CancellationToken ct)
     {
-        private int? tenantId => currentTenant.EstablishmentId;
+        if (TenantId == null)
+            return Forbid();
 
-        [Authorize]
-        [HttpPost("AddProduct")]
-        public async Task<IActionResult> CreateProduct(
-            ProductRequest request,
-            CancellationToken ct)
+        try
         {
-            if (tenantId == null)
-                return Forbid();
-
-            if (request.Price < 0 || string.IsNullOrWhiteSpace(request.Name))
-            {
-                return BadRequest(
-                    ApiResponse<object>.Fail(
-                        "Nombre y precio válido son obligatorios."));
-            }
-
-            var categoryExists = await db.Categories.AnyAsync(
-                c => c.Id == request.CategoryId &&
-                     c.EstablishmentId == tenantId.Value,
+            var result = await productsService.CreateAsync(
+                request,
+                TenantId.Value,
                 ct);
 
-            if (!categoryExists)
+            return result.Status switch
             {
-                return BadRequest(
+                ProductOperationStatus.Created => StatusCode(
+                    StatusCodes.Status201Created,
+                    ApiResponse<ProductResponse>.Ok(
+                        result.Product!,
+                        "El producto se creó correctamente.")),
+
+                ProductOperationStatus.CategoryNotFound => BadRequest(
                     ApiResponse<object>.Fail(
-                        "Categoría inexistente."));
-            }
+                        "Categoría inexistente.")),
 
-            var entity = new Product
-            {
-                EstablishmentId = tenantId.Value,
-                CategoryId = request.CategoryId,
-                Name = request.Name.Trim(),
-                Description = request.Description,
-                ImageUrl = request.ImageUrl,
-                Price = request.Price,
-                IsAvailable = request.IsAvailable
+                ProductOperationStatus.EstablishmentInactive => Forbid(),
+
+                _ => StatusCode(StatusCodes.Status500InternalServerError)
             };
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
+        }
+    }
 
-            db.Products.Add(entity);
-            await db.SaveChangesAsync(ct);
+    [HttpGet("GetProduct/{id}")]
+    public async Task<IActionResult> GetProduct(
+        int id,
+        CancellationToken ct)
+    {
+        if (TenantId == null)
+            return Forbid();
 
-            var response = new ProductResponse
-            {
-                Id = entity.Id,
-                CategoryId = entity.CategoryId,
-                Name = entity.Name,
-                Description = entity.Description,
-                ImageUrl = entity.ImageUrl,
-                Price = entity.Price,
-                IsAvailable = entity.IsAvailable
-            };
+        var result = await productsService.GetByIdAsync(
+            id,
+            TenantId.Value,
+            ct);
 
-            return StatusCode(
-                StatusCodes.Status201Created,
-                ApiResponse<ProductResponse>.Ok(
-                    response,
-                    "El producto se creó correctamente."));
+        if (result == null)
+        {
+            return NotFound(
+                ApiResponse<object>.Fail(
+                    "Producto inexistente."));
         }
 
-        [HttpGet("GetProduct/{id}")]
-        public async Task<IActionResult> GetProduct(
-            int id,
-            CancellationToken ct)
+        return Ok(
+            ApiResponse<ProductResponse>.Ok(
+                result,
+                "Producto obtenido correctamente."));
+    }
+
+    [HttpPut("UpdateProduct/{id}")]
+    public async Task<IActionResult> UpdateProduct(
+        int id,
+        [FromBody] ProductRequest request,
+        CancellationToken ct)
+    {
+        if (TenantId == null)
+            return Forbid();
+
+        try
         {
-            if (tenantId == null)
-                return Forbid();
-
-            var entity = await db.Products
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    p => p.Id == id &&
-                         p.EstablishmentId == tenantId.Value,
-                    ct);
-
-            if (entity == null)
-            {
-                return NotFound(
-                    ApiResponse<object>.Fail(
-                        "Producto inexistente."));
-            }
-
-            var response = new ProductResponse
-            {
-                Id = entity.Id,
-                CategoryId = entity.CategoryId,
-                Name = entity.Name,
-                Description = entity.Description,
-                ImageUrl = entity.ImageUrl,
-                Price = entity.Price,
-                IsAvailable = entity.IsAvailable
-            };
-
-            return Ok(
-                ApiResponse<ProductResponse>.Ok(
-                    response,
-                    "Producto obtenido correctamente."));
-        }
-
-        [HttpPut("UpdateProduct/{id}")]
-        public async Task<IActionResult> UpdateProduct(
-            int id,
-            [FromBody] ProductRequest request,
-            CancellationToken ct)
-        {
-            if (tenantId == null)
-                return Forbid();
-
-            if (string.IsNullOrWhiteSpace(request.Name))
-            {
-                return BadRequest(
-                    ApiResponse<object>.Fail(
-                        "El nombre del producto es obligatorio."));
-            }
-
-            if (request.Price < 0)
-            {
-                return BadRequest(
-                    ApiResponse<object>.Fail(
-                        "El precio no puede ser negativo."));
-            }
-
-            var entity = await db.Products
-                .FirstOrDefaultAsync(
-                    p => p.Id == id &&
-                         p.EstablishmentId == tenantId.Value,
-                    ct);
-
-            if (entity == null)
-            {
-                return NotFound(
-                    ApiResponse<object>.Fail(
-                        "Producto inexistente."));
-            }
-
-            var categoryExists = await db.Categories.AnyAsync(
-                c => c.Id == request.CategoryId &&
-                     c.EstablishmentId == tenantId.Value,
+            var result = await productsService.UpdateAsync(
+                id,
+                request,
+                TenantId.Value,
                 ct);
 
-            if (!categoryExists)
+            return result.Status switch
             {
-                return BadRequest(
+                ProductOperationStatus.Updated => Ok(
+                    ApiResponse<ProductResponse>.Ok(
+                        result.Product!,
+                        "Producto actualizado correctamente.")),
+
+                ProductOperationStatus.NotFound => NotFound(
                     ApiResponse<object>.Fail(
-                        "Categoría inexistente."));
-            }
+                        "Producto inexistente.")),
 
-            entity.CategoryId = request.CategoryId;
-            entity.Name = request.Name.Trim();
-            entity.Description = request.Description;
-            entity.ImageUrl = request.ImageUrl;
-            entity.Price = request.Price;
-            entity.IsAvailable = request.IsAvailable;
+                ProductOperationStatus.CategoryNotFound => BadRequest(
+                    ApiResponse<object>.Fail(
+                        "Categoría inexistente.")),
 
-            await db.SaveChangesAsync(ct);
+                ProductOperationStatus.EstablishmentInactive => Forbid(),
 
-            var response = new ProductResponse
-            {
-                Id = entity.Id,
-                CategoryId = entity.CategoryId,
-                Name = entity.Name,
-                Description = entity.Description,
-                ImageUrl = entity.ImageUrl,
-                Price = entity.Price,
-                IsAvailable = entity.IsAvailable
+                _ => StatusCode(StatusCodes.Status500InternalServerError)
             };
-
-            return Ok(
-                ApiResponse<ProductResponse>.Ok(
-                    response,
-                    "Producto actualizado correctamente."));
         }
-
-        [Authorize]
-        [HttpDelete("DeleteProduct/{id}")]
-        public async Task<IActionResult> DeleteProduct(
-            int id,
-            CancellationToken ct)
+        catch (ArgumentException ex)
         {
-            if (tenantId == null)
-                return Forbid();
-
-            try
-            {
-                var entity = await db.Products
-                    .FirstOrDefaultAsync(
-                        p => p.Id == id &&
-                             p.EstablishmentId == tenantId.Value,
-                        ct);
-
-                if (entity == null)
-                {
-                    return NotFound(
-                        ApiResponse<object>.Fail(
-                            "Producto inexistente."));
-                }
-
-                db.Products.Remove(entity);
-                await db.SaveChangesAsync(ct);
-
-                return Ok(
-                    ApiResponse<object>.Ok(
-                        new { Id = id },
-                        "Producto eliminado correctamente."));
-            }
-            catch (Exception)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    ApiResponse<object>.Fail(
-                        "Ocurrió un error al intentar eliminar el producto."));
-            }
+            return BadRequest(ApiResponse<object>.Fail(ex.Message));
         }
+    }
 
-        [HttpGet("GetProducts")]
-        public async Task<IActionResult> GetProducts(
-            CancellationToken ct)
+    [HttpDelete("DeleteProduct/{id}")]
+    public async Task<IActionResult> DeleteProduct(
+        int id,
+        CancellationToken ct)
+    {
+        if (TenantId == null)
+            return Forbid();
+
+        var result = await productsService.DeleteAsync(
+            id,
+            TenantId.Value,
+            ct);
+
+        return result.Status switch
         {
-            if (tenantId == null)
-                return Forbid();
+            ProductOperationStatus.Deleted => Ok(
+                ApiResponse<object>.Ok(
+                    new { Id = id },
+                    "Producto eliminado correctamente.")),
 
-            var entities = await db.Products
-                .AsNoTracking()
-                .Where(p =>
-                    p.EstablishmentId == tenantId.Value &&
-                    p.IsAvailable)
-                .OrderBy(p => p.Name)
-                .ToListAsync(ct);
+            ProductOperationStatus.NotFound => NotFound(
+                ApiResponse<object>.Fail(
+                    "Producto inexistente.")),
 
-            var response = entities.Select(entity => new ProductResponse
-            {
-                Id = entity.Id,
-                CategoryId = entity.CategoryId,
-                Name = entity.Name,
-                Description = entity.Description,
-                ImageUrl = entity.ImageUrl,
-                Price = entity.Price,
-                IsAvailable = entity.IsAvailable
-            }).ToList();
+            ProductOperationStatus.EstablishmentInactive => Forbid(),
 
-            return Ok(
-                ApiResponse<List<ProductResponse>>.Ok(
-                    response,
-                    "Productos obtenidos correctamente."));
-        }
+            _ => StatusCode(StatusCodes.Status500InternalServerError)
+        };
+    }
 
-        [HttpGet("GetProductsByCategory/{categoryId}")]
-        public async Task<IActionResult> GetProductsByCategory(
-            int categoryId,
-            CancellationToken ct)
+    [HttpGet("GetProducts")]
+    public async Task<IActionResult> GetProducts(
+        CancellationToken ct)
+    {
+        if (TenantId == null)
+            return Forbid();
+
+        var result = await productsService.GetAllAsync(
+            TenantId.Value,
+            ct);
+
+        if (result == null)
+            return Forbid();
+
+        return Ok(
+            ApiResponse<List<ProductResponse>>.Ok(
+                result,
+                "Productos obtenidos correctamente."));
+    }
+
+    [HttpGet("GetProductsByCategory/{categoryId}")]
+    public async Task<IActionResult> GetProductsByCategory(
+        int categoryId,
+        CancellationToken ct)
+    {
+        if (TenantId == null)
+            return Forbid();
+
+        var result = await productsService.GetByCategoryAsync(
+            categoryId,
+            TenantId.Value,
+            ct);
+
+        if (result == null)
         {
-            if (tenantId == null)
-                return Forbid();
-
-            var categoryExists = await db.Categories.AnyAsync(
-                c => c.Id == categoryId &&
-                     c.EstablishmentId == tenantId.Value,
-                ct);
-
-            if (!categoryExists)
-            {
-                return NotFound(
-                    ApiResponse<object>.Fail(
-                        "Categoría inexistente."));
-            }
-
-            var entities = await db.Products
-                .AsNoTracking()
-                .Where(p =>
-                    p.CategoryId == categoryId &&
-                    p.EstablishmentId == tenantId.Value &&
-                    p.IsAvailable)
-                .OrderBy(p => p.Name)
-                .ToListAsync(ct);
-
-            var response = entities.Select(entity => new ProductResponse
-            {
-                Id = entity.Id,
-                CategoryId = entity.CategoryId,
-                Name = entity.Name,
-                Description = entity.Description,
-                ImageUrl = entity.ImageUrl,
-                Price = entity.Price,
-                IsAvailable = entity.IsAvailable
-            }).ToList();
-
-            return Ok(
-                ApiResponse<List<ProductResponse>>.Ok(
-                    response,
-                    "Productos de la categoría obtenidos correctamente."));
+            return NotFound(
+                ApiResponse<object>.Fail(
+                    "Categoría inexistente."));
         }
+
+        return Ok(
+            ApiResponse<List<ProductResponse>>.Ok(
+                result,
+                "Productos de la categoría obtenidos correctamente."));
     }
 }
