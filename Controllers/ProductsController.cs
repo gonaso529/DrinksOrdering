@@ -14,7 +14,7 @@ namespace DrinksOrdering.Controllers
     [Route("api/products")]
     public class ProductsController(AppDbContext db, ICurrentTenantService currentTenant) : ControllerBase
     {
-        private int? TenantId => currentTenant.EstablishmentId;
+        private int? tenantId => currentTenant.EstablishmentId;
 
         [Authorize]
         [HttpPost("AddProduct")]
@@ -22,7 +22,7 @@ namespace DrinksOrdering.Controllers
             ProductRequest request,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             if (request.Price < 0 || string.IsNullOrWhiteSpace(request.Name))
@@ -34,7 +34,7 @@ namespace DrinksOrdering.Controllers
 
             var categoryExists = await db.Categories.AnyAsync(
                 c => c.Id == request.CategoryId &&
-                     c.EstablishmentId == TenantId.Value,
+                     c.EstablishmentId == tenantId.Value,
                 ct);
 
             if (!categoryExists)
@@ -46,7 +46,7 @@ namespace DrinksOrdering.Controllers
 
             var entity = new Product
             {
-                EstablishmentId = TenantId.Value,
+                EstablishmentId = tenantId.Value,
                 CategoryId = request.CategoryId,
                 Name = request.Name.Trim(),
                 Description = request.Description,
@@ -81,14 +81,14 @@ namespace DrinksOrdering.Controllers
             int id,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             var entity = await db.Products
                 .AsNoTracking()
                 .FirstOrDefaultAsync(
                     p => p.Id == id &&
-                         p.EstablishmentId == TenantId.Value,
+                         p.EstablishmentId == tenantId.Value,
                     ct);
 
             if (entity == null)
@@ -121,7 +121,7 @@ namespace DrinksOrdering.Controllers
             [FromBody] ProductRequest request,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             if (string.IsNullOrWhiteSpace(request.Name))
@@ -141,7 +141,7 @@ namespace DrinksOrdering.Controllers
             var entity = await db.Products
                 .FirstOrDefaultAsync(
                     p => p.Id == id &&
-                         p.EstablishmentId == TenantId.Value,
+                         p.EstablishmentId == tenantId.Value,
                     ct);
 
             if (entity == null)
@@ -153,7 +153,7 @@ namespace DrinksOrdering.Controllers
 
             var categoryExists = await db.Categories.AnyAsync(
                 c => c.Id == request.CategoryId &&
-                     c.EstablishmentId == TenantId.Value,
+                     c.EstablishmentId == tenantId.Value,
                 ct);
 
             if (!categoryExists)
@@ -195,7 +195,7 @@ namespace DrinksOrdering.Controllers
             int id,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             try
@@ -203,7 +203,7 @@ namespace DrinksOrdering.Controllers
                 var entity = await db.Products
                     .FirstOrDefaultAsync(
                         p => p.Id == id &&
-                             p.EstablishmentId == TenantId.Value,
+                             p.EstablishmentId == tenantId.Value,
                         ct);
 
                 if (entity == null)
@@ -234,13 +234,13 @@ namespace DrinksOrdering.Controllers
         public async Task<IActionResult> GetProducts(
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             var entities = await db.Products
                 .AsNoTracking()
                 .Where(p =>
-                    p.EstablishmentId == TenantId.Value &&
+                    p.EstablishmentId == tenantId.Value &&
                     p.IsAvailable)
                 .OrderBy(p => p.Name)
                 .ToListAsync(ct);
@@ -267,12 +267,12 @@ namespace DrinksOrdering.Controllers
             int categoryId,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             var categoryExists = await db.Categories.AnyAsync(
                 c => c.Id == categoryId &&
-                     c.EstablishmentId == TenantId.Value,
+                     c.EstablishmentId == tenantId.Value,
                 ct);
 
             if (!categoryExists)
@@ -286,7 +286,7 @@ namespace DrinksOrdering.Controllers
                 .AsNoTracking()
                 .Where(p =>
                     p.CategoryId == categoryId &&
-                    p.EstablishmentId == TenantId.Value &&
+                    p.EstablishmentId == tenantId.Value &&
                     p.IsAvailable)
                 .OrderBy(p => p.Name)
                 .ToListAsync(ct);

@@ -14,7 +14,7 @@ namespace DrinksOrdering.Controllers;
 [Route("api/orders")]
 public class OrdersController(IOrderService orderService, ICurrentTenantService currentTenantService) : ControllerBase
 {
-    private int? TenantId => _currentTenantService.EstablishmentId;
+    private int? tenantId => _currentTenantService.EstablishmentId;
     private ICurrentTenantService _currentTenantService = currentTenantService;
 
     [AllowAnonymous]
@@ -25,7 +25,7 @@ CancellationToken ct)
     {
         try
         {
-            var order = await orderService.CreateAsync(request, ct);
+            var order = await orderService.CreateAsync(request, tenantId, ct);
 
             var response = OrderMapper.MapOrderResponse(order.Order);
 
@@ -54,7 +54,7 @@ CancellationToken ct)
     [FromQuery] GetOrdersQuery query,
     CancellationToken ct)
     {
-        if (TenantId == null)
+        if (tenantId == null)
         {
             return StatusCode(
                 StatusCodes.Status403Forbidden,
@@ -77,7 +77,7 @@ CancellationToken ct)
         {
             var orders = await orderService.GetAllOrderAsync(
                 query,
-                TenantId.Value,
+                tenantId.Value,
                 ct
             );
 
@@ -112,7 +112,7 @@ CancellationToken ct)
     int id,
     CancellationToken ct)
     {
-        if (TenantId == null)
+        if (tenantId == null)
         {
             return StatusCode(
                 StatusCodes.Status403Forbidden,
@@ -131,7 +131,7 @@ CancellationToken ct)
 
         var order = await orderService.GetOrderByIdAsync(
             id,
-            TenantId.Value,
+            tenantId.Value,
             ct
         );
 
@@ -199,7 +199,7 @@ CancellationToken ct)
     UpdateOrderStatusRequest request,
     CancellationToken ct)
     {
-        if (TenantId == null)
+        if (tenantId == null)
         {
             return StatusCode(
                 StatusCodes.Status403Forbidden,
@@ -221,7 +221,7 @@ CancellationToken ct)
         var order = await orderService.UpdateStatusAsync(
             id,
             request.Status,
-            TenantId.Value,
+            tenantId.Value,
             ct
         );
 
@@ -247,7 +247,7 @@ CancellationToken ct)
     UpdatePaymentStatusRequest request,
     CancellationToken ct)
     {
-        if (TenantId == null)
+        if (tenantId == null)
         {
             return StatusCode(
                 StatusCodes.Status403Forbidden,
@@ -269,7 +269,7 @@ CancellationToken ct)
         var order = await orderService.UpdatePaymentStatusAsync(
             id,
             request.PaymentStatus,
-            TenantId.Value,
+            tenantId.Value,
             ct
         );
 

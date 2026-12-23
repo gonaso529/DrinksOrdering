@@ -15,7 +15,7 @@ namespace DrinksOrdering.Controllers
     [Route("api/categories")]
     public class CategoriesController(AppDbContext db, ICurrentTenantService currentTenant) : ControllerBase 
     {
-        private int? TenantId => currentTenant.EstablishmentId;
+        private int? tenantId => currentTenant.EstablishmentId;
         
         [Authorize]
         [HttpPost("CreateCategory")]
@@ -23,7 +23,7 @@ namespace DrinksOrdering.Controllers
             CategoryRequest request,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             if (string.IsNullOrWhiteSpace(request.Name))
@@ -37,7 +37,7 @@ namespace DrinksOrdering.Controllers
             {
                 var entity = new Category
                 {
-                    EstablishmentId = TenantId.Value,
+                    EstablishmentId = tenantId.Value,
                     Name = request.Name.Trim(),
                     SortOrder = request.SortOrder
                 };
@@ -69,10 +69,7 @@ namespace DrinksOrdering.Controllers
 
         [AllowAnonymous]
         [HttpGet("GetCategory/{establishmentId}/{id}")]
-        public async Task<IActionResult> GetCategory(
-    int establishmentId,
-    int id,
-    CancellationToken ct)
+        public async Task<IActionResult> GetCategory(int establishmentId, int id, CancellationToken ct)
         {
             if (establishmentId <= 0 || id <= 0)
             {
@@ -127,7 +124,7 @@ namespace DrinksOrdering.Controllers
             [FromBody] CategoryRequest request,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             if (string.IsNullOrWhiteSpace(request.Name))
@@ -140,7 +137,7 @@ namespace DrinksOrdering.Controllers
             var entity = await db.Categories
                 .FirstOrDefaultAsync(
                     c => c.Id == id &&
-                         c.EstablishmentId == TenantId.Value,
+                         c.EstablishmentId == tenantId.Value,
                     ct);
 
             if (entity == null)
@@ -174,7 +171,7 @@ namespace DrinksOrdering.Controllers
             int id,
             CancellationToken ct)
         {
-            if (TenantId == null)
+            if (tenantId == null)
                 return Forbid();
 
             try
@@ -182,7 +179,7 @@ namespace DrinksOrdering.Controllers
                 var entity = await db.Categories
                     .FirstOrDefaultAsync(
                         c => c.Id == id &&
-                             c.EstablishmentId == TenantId.Value,
+                             c.EstablishmentId == tenantId.Value,
                         ct);
 
                 if (entity == null)
@@ -194,7 +191,7 @@ namespace DrinksOrdering.Controllers
 
                 var hasProducts = await db.Products.AnyAsync(
                     p => p.CategoryId == id &&
-                         p.EstablishmentId == TenantId.Value,
+                         p.EstablishmentId == tenantId.Value,
                     ct);
 
                 if (hasProducts)
