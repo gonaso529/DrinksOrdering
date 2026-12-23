@@ -7,11 +7,13 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using DrinksOrdering.Models;
 using Microsoft.AspNetCore.Identity;
+using DrinksOrdering.DTOs.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -42,6 +44,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IUsersService, UserService >();
 builder.Services.AddScoped<IEstablishmentService, EstablishmentService>();
+builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 
 // JWT Configuration
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -57,22 +60,21 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.TokenValidationParameters = new TokenValidationParameters
+        options.Events = new JwtBearerEvents
         {
-            ValidateIssuer = true,
-            ValidIssuer = jwtIssuer,
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
 
-            ValidateAudience = true,
-            ValidAudience = jwtAudience,
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
 
-            ValidateLifetime = true,
-
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Convert.FromBase64String(jwtKey)
-            ),
-
-            ClockSkew = TimeSpan.FromMinutes(1)
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse<object>.Fail(
+                        "El usuario no está autenticado. Por favor, inicie sesión."
+                    )
+                );
+            }
         };
     });
 
