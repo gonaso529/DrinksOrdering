@@ -159,3 +159,13 @@ public class Establishment
 
     public ICollection<User> Users { get; set; } = new List<User>();
 }
+
+public class Tab
+{
+    public int Id { get; set; }
+    public int? EstablishmentId { get; set; }
+    public string Key { get; set; } = "";   // menu, cart, tracking
+    public string Name { get; set; } = "";
+    public int SortOrder { get; set; }
+    public bool IsVisible { get; set; } = true;
+}

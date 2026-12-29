@@ -10,11 +10,13 @@ namespace DrinksOrdering.Mappers
             return new OrderResponse
             {
                 Id = order.Id,
+                PublicId = order.PublicId,
                 CustomerSessionId = order.CustomerSessionId,
                 CreatedAtUtc = DateTime.UtcNow,
                 OrderStatus = order.OrderStatus,
                 PaymentStatus = order.PaymentStatus,
                 Total = order.Total,
+                
 
                 Details = order.Details.Select(d => new OrderDetailResponse
                 {

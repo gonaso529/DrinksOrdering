@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<OrderDetailOption> OrderDetailOptions => Set<OrderDetailOption>();
     public DbSet<Establishment> Establishments => Set<Establishment>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Tab> Tabs => Set<Tab>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -338,6 +339,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         .WithMany()
         .HasForeignKey(x => x.EstablishmentId)
         .OnDelete(DeleteBehavior.Restrict);
+
+
 
 
     }
