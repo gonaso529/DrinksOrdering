@@ -1,0 +1,137 @@
+/* Producto no disponible */
+.product-unavailable {
+  background: #eeeeee;
+  border-color: #dedede;
+  opacity: 0.75;
+}
+
+.product-unavailable .product-image img {
+  filter: grayscale(100%);
+  opacity: 0.55;
+}
+
+.product-unavailable .image-placeholder {
+  filter: grayscale(100%);
+  opacity: 0.6;
+}
+
+.product-unavailable .product-info h3,
+.product-unavailable .product-info p,
+.product-unavailable .product-category,
+.product-unavailable .product-bottom strong {
+  color: #888888;
+}
+
+.product-unavailable .product-open {
+  cursor: not-allowed;
+}
+
+.unavailable-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: #555555;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+
+.add-disabled,
+.add-disabled:disabled {
+  background: #bdbdbd;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.product-image {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  overflow: hidden;
+  background: #27283a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 1;
+  transition: transform .3s ease;
+}
+
+/* No oscurecer la imagen de productos agotados */
+.product-unavailable .product-image img {
+  opacity: 1;
+  filter: none;
+}
+
+/* Etiqueta AGOTADO */
+.unavailable-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 7px 12px;
+  color: #fff;
+  background: #dc2626;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+/* El detalle sigue siendo accesible */
+.product-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.product-open:disabled {
+  cursor: pointer;
+}
+
+.cart-thumb {
+  width: 85px;
+  height: 85px;
+  min-width: 85px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f1f2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.cart-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+
+

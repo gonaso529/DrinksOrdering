@@ -1,0 +1,425 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#" (click)="$event.preventDefault(); activeTab.set('menu')">
+      <span class="brand-mark">D</span>
+      <span><strong>drinks</strong><small>ORDERING</small></span>
+    </a>
+
+    <div class="topbar-right">
+      <span class="establishment">ESTABLECIMIENTO #{{ establishmentId() }}</span>
+      <button class="icon-button cart-top" (click)="activeTab.set('cart')" aria-label="Abrir carrito">
+        <span>🛒</span><b>{{ cartCount() }}</b>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">TU NOCHE, A TU RITMO</span>
+        <h1>Algo rico<br><em>está por llegar.</em></h1>
+        <p>Elegí tus bebidas favoritas y hacé tu pedido desde acá.</p>
+
+        <div class="hero-pills">
+          <span>✦ Fácil y rápido</span>
+          <span>✦ Sin hacer fila</span>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="orb orb-one"></div>
+        <div class="orb orb-two"></div>
+        <div class="glass">🍹</div>
+        <span class="sparkle s1">✳</span>
+        <span class="sparkle s2">✦</span>
+      </div>
+    </section>
+
+    @if (error()) {
+      <div class="alert error">
+        <span>⚠</span>
+        <div>
+          <strong>No pudimos conectar</strong>
+          <p>{{ error() }}</p>
+          <button class="text-button" (click)="start()">Reintentar</button>
+        </div>
+      </div>
+    }
+
+    @if (notice()) {
+      <div class="alert success">
+        <span>✓</span>
+        {{ notice() }}
+        <button class="dismiss" (click)="notice.set('')">×</button>
+      </div>
+    }
+
+    <nav class="tabs">
+      <button [class.active]="activeTab() === 'menu'" (click)="activeTab.set('menu')">
+        Menú
+      </button>
+
+      <button [class.active]="activeTab() === 'cart'" (click)="activeTab.set('cart')">
+        Tu pedido <span class="tab-count">{{ cartCount() }}</span>
+      </button>
+
+      @if (orderPublicId()) {
+        <button [class.active]="activeTab() === 'tracking'" (click)="activeTab.set('tracking')">
+          Seguimiento
+        </button>
+      }
+    </nav>
+
+    @if (activeTab() === 'menu') {
+      <section class="menu-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow dark">DESCUBRÍ EL MENÚ</span>
+            <h2>¿Qué te gustaría tomar?</h2>
+          </div>
+
+          <label class="search">
+            <span>⌕</span>
+            <input
+              type="search"
+              placeholder="Buscar bebida..."
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)">
+          </label>
+        </div>
+
+        <div class="category-row">
+
+          <button
+  [class.selected]="selectedCategory() === 'all'"
+  (click)="selectedCategory.set('all')">
+  Todas
+</button>
+
+          @for (category of categories(); track category.id) {
+            <button
+              [class.selected]="selectedCategory() === category.id"
+              (click)="selectedCategory.set(category.id)">
+              {{ category.name }}
+            </button>
+          }
+        </div>
+
+        @if (loading()) {
+          <div class="loading">
+            <span class="spinner"></span>
+            <p>Preparando el menú...</p>
+          </div>
+        } @else if (!visibleProducts().length) {
+          <div class="empty">
+            <div>🍸</div>
+            <h3>No encontramos bebidas</h3>
+            <p>Probá otra categoría o búsqueda.</p>
+          </div>
+        } @else {
+          <div class="product-grid">
+            @for (product of visibleProducts(); track product.id) {
+              <article
+                class="product-card"
+                [class.product-unavailable]="!product.isAvailable">
+
+                <!-- LA IMAGEN SE MUESTRA SIEMPRE, INDEPENDIENTEMENTE DEL STOCK -->
+                <div class="product-image">
+                  @if (product.imageUrl) {
+                  <img
+                    [src]="product.imageUrl"
+                    [alt]="product.name"
+                    loading="eager"
+                    decoding="async"
+                    fetchpriority="high"
+                    (load)="onProductImageLoad($event, product)"
+                    (error)="onProductImageError($event, product)">
+                  } @else {
+                    <div class="image-placeholder">
+                      <span>🍹</span>
+                      <small>{{ categoryName(product.categoryId) }}</small>
+                    </div>
+                  }
+
+                  @if (product.isAvailable) {
+                    <span class="available-dot"></span>
+                  } @else {
+                    <span class="unavailable-badge">AGOTADO</span>
+                  }
+                </div>
+
+                <!-- EL DETALLE SE PUEDE ABRIR INCLUSO SI ESTÁ AGOTADO -->
+                <button
+                  class="product-open"
+                  type="button"
+                  (click)="openProduct(product)"
+                  [attr.aria-label]="'Ver detalle de ' + product.name">
+
+                  <div class="product-info">
+                    <span class="product-category">
+                      {{ categoryName(product.categoryId) }}
+                    </span>
+
+                    <h3>{{ product.name }}</h3>
+
+                    <p>
+                      {{ product.description || 'Una excelente opción para disfrutar.' }}
+                    </p>
+                  </div>
+                </button>
+
+                <div class="product-bottom product-actions">
+                  <strong>{{ product.price | currency:'ARS':'symbol':'1.0-2':'es-AR' }}</strong>
+                  @if (!product.isAvailable) {
+                    <span class="sold-out">Agotado</span>
+                  } @else if (getCartQuantity(product.id)) {
+                    <div class="quantity">
+                      <button type="button" (click)="changeQuantity(product.id, -1)" [attr.aria-label]="'Quitar ' + product.name">−</button>
+                      <b>{{ getCartQuantity(product.id) }}</b>
+                      <button type="button" (click)="add(product)" [attr.aria-label]="'Sumar ' + product.name">+</button>
+                    </div>
+                  } @else {
+                    <button type="button" class="add-pill" (click)="add(product)">Agregar</button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'cart') {
+      <section class="content-panel">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow dark">CASI LISTO</span>
+            <h2>Tu pedido</h2>
+          </div>
+        </div>
+
+        @if (!cart().length) {
+          <div class="empty">
+            <div>🛍️</div>
+            <h3>Tu carrito está vacío</h3>
+            <p>Agregá tus bebidas favoritas desde el menú.</p>
+
+            <button class="primary-button" (click)="activeTab.set('menu')">
+              Ver menú
+            </button>
+          </div>
+        } @else {
+          <div class="cart-layout">
+            <div class="cart-items">
+              @for (item of cart(); track item.product.id) {
+                <article class="cart-item">
+
+                  <div class="cart-thumb">
+                  @if (item.product.imageUrl) {
+                    <img
+                      [src]="item.product.imageUrl"
+                      [alt]="item.product.name"
+                      loading="lazy"
+                      decoding="async"
+                      (load)="onProductImageLoad($event, item.product)"
+                      (error)="onProductImageError($event, item.product)">
+                  } @else {
+                    <div class="cart-image-placeholder">
+                      🍹
+                    </div>
+                  }
+                </div>
+
+                  <div class="cart-description">
+                    <strong>{{ item.product.name }}</strong>
+                    <small>
+                      {{ item.product.price | currency:'ARS':'symbol':'1.0-2':'es-AR' }} c/u
+                    </small>
+                  </div>
+
+                  <div class="quantity">
+                    <button (click)="changeQuantity(item.product.id, -1)">−</button>
+                    <b>{{ item.quantity }}</b>
+                    <button (click)="changeQuantity(item.product.id, 1)">+</button>
+                  </div>
+
+                  <strong class="line-total">
+                    {{ item.product.price * item.quantity | currency:'ARS':'symbol':'1.0-2':'es-AR' }}
+                  </strong>
+                </article>
+              }
+            </div>
+
+            <aside class="checkout-card">
+              <h3>Resumen</h3>
+
+              <label class="notes-label">
+                ¿Alguna indicación?
+                <textarea
+                  rows="3"
+                  placeholder="Ej. Sin hielo, mesa 4..."
+                  [ngModel]="notes()"
+                  (ngModelChange)="notes.set($event)"></textarea>
+              </label>
+
+              <div class="total-row">
+                <span>Total</span>
+                <strong>
+                  {{ total() | currency:'ARS':'symbol':'1.0-2':'es-AR' }}
+                </strong>
+              </div>
+
+              <button
+                class="primary-button full"
+                [disabled]="busy() || !cart().length"
+                (click)="submitOrder()">
+                {{ busy() ? 'Enviando...' : 'Confirmar pedido →' }}
+              </button>
+
+              <p class="secure-note">
+                🔒 Tu pedido se envía directamente al establecimiento.
+              </p>
+            </aside>
+          </div>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'tracking') {
+      <section class="content-panel tracking-panel">
+        <div class="success-icon">✓</div>
+
+        <span class="eyebrow dark">PEDIDO REGISTRADO</span>
+        <h2>¡Ya recibimos tu pedido!</h2>
+
+        <p>
+          El establecimiento tiene tu pedido. Podés consultar su estado cuando quieras.
+        </p>
+
+        @if (orderPublicId()) {
+          <div class="public-id">
+            <small>IDENTIFICADOR DEL PEDIDO</small>
+            <strong>{{ orderPublicId() }}</strong>
+          </div>
+        }
+
+        <button
+          class="primary-button"
+          [disabled]="busy()"
+          (click)="refreshOrder()">
+          {{ busy() ? 'Consultando...' : 'Actualizar estado ↻' }}
+        </button>
+
+        @if (status() === 6) {
+          <p class="sold-out">El pedido fue cancelado.</p>
+        } @else {
+          <ol class="steps">
+            @for (s of steps; track s; let i = $index) {
+              <li [class.done]="status() > i">{{ s }}</li>
+            }
+          </ol>
+        }
+
+        <button class="secondary-button" (click)="activeTab.set('menu')">
+          Volver al catálogo
+        </button>
+      </section>
+    }
+  </main>
+
+  @if (selectedProduct(); as product) {
+    <div class="modal-backdrop" (click)="closeProduct()">
+      <section
+        class="product-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detalle del producto"
+        (click)="$event.stopPropagation()">
+
+        <button class="modal-close" (click)="closeProduct()" aria-label="Cerrar">
+          ×
+        </button>
+
+        <div class="modal-photo">
+          @if (product.imageUrl) {
+            <img
+            [src]="product.imageUrl"
+            [alt]="product.name"
+            loading="eager"
+            decoding="async"
+            (load)="onProductImageLoad($event, product)"
+            (error)="onProductImageError($event, product)"
+            >
+          } @else {
+            <span>🍹</span>
+          }
+
+          @if (!product.isAvailable) {
+            <span class="unavailable-badge">AGOTADO</span>
+          }
+        </div>
+
+        <div class="modal-content">
+          <span class="product-category">
+            {{ categoryName(product.categoryId) }}
+          </span>
+
+          <h2>{{ product.name }}</h2>
+
+          <p>
+            {{ product.description || 'Una excelente opción para disfrutar.' }}
+          </p>
+
+          <div class="modal-price">
+            {{ product.price | currency:'ARS':'symbol':'1.0-2':'es-AR' }}
+          </div>
+
+          @if (product.isAvailable) {
+            <div class="modal-quantity">
+              <span>Cantidad</span>
+
+              <div class="quantity">
+                <button (click)="detailQuantity.set(Math.max(1, detailQuantity() - 1))">
+                  −
+                </button>
+
+                <b>{{ detailQuantity() }}</b>
+
+                <button (click)="detailQuantity.set(detailQuantity() + 1)">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <button
+              class="primary-button full"
+              (click)="addSelectedProduct()">
+              Agregar · {{ product.price * detailQuantity() | currency:'ARS':'symbol':'1.0-2':'es-AR' }}
+            </button>
+          } @else {
+            <div class="out-of-stock-message">
+              <strong>Producto agotado</strong>
+              <p>Por el momento no está disponible para realizar pedidos.</p>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (cartCount() && activeTab() === 'menu') {
+    <button class="cart-bar" (click)="activeTab.set('cart')">
+      <span>Ver pedido ({{ cartCount() }})</span>
+      <strong>{{ total() | currency:'ARS':'symbol':'1.0-2':'es-AR' }}</strong>
+    </button>
+  }
+
+  <footer>
+    <span class="brand-mini">D</span>
+    <span>Powered by <strong>DrinksOrdering</strong></span>
+    <small>Pedí fácil. Disfrutá más.</small>
+  </footer>
+</div>
+
+
+     

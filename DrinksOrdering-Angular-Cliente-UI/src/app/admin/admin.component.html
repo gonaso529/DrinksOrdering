@@ -1,0 +1,253 @@
+@if (!api.session()) {
+  <form class="login" (ngSubmit)="login()">
+    <h1>Administración</h1>
+    <label>Establecimiento (número)<input type="number" name="est" [(ngModel)]="cred.est" required></label>
+    <label>Usuario<input name="user" [(ngModel)]="cred.user" autocomplete="username" required></label>
+    <label>Contraseña<input type="password" name="pass" [(ngModel)]="cred.pass" autocomplete="current-password" required></label>
+    @if (error()) { <p class="error">{{ error() }}</p> }
+    <button class="main" [disabled]="busy()">Ingresar</button>
+  </form>
+} @else {
+  <div class="layout">
+    <nav>
+      <h2>{{ api.session()!.fullName }}</h2>
+      @for (t of tabs; track t) {
+        <button [class.on]="tab() === t" (click)="go(t)">{{ t }}</button>
+      }
+      <button (click)="api.logout()">Cerrar sesión</button>
+    </nav>
+    <main>
+      <h1>{{ tab() }}</h1>
+      @if (error()) { <p class="error">{{ error() }}</p> }
+
+      @if (tab() === 'Productos') {
+        <div class="filters">
+          <button type="button" class="pill" [class.on]="!bulk()" (click)="bulk.set(false); load()">🍹 Productos</button>
+          <button type="button" class="pill" [class.on]="bulk()" (click)="bulk.set(true)">📄 Carga masiva</button>
+        </div>
+
+        @if (bulk()) {
+          <div class="bulk">
+            <section class="bulk-step">
+              <span class="num">1</span>
+              <h2>Descargá la plantilla</h2>
+              <p>Completá una fila por producto. La categoría ya tiene que existir.</p>
+              <div class="chips">
+                <span>nombre</span><span>categoria</span><span>precio</span><span>descripcion</span><span>disponible (si/no)</span>
+              </div>
+              <button type="button" class="pill" (click)="downloadTemplate()">⬇️ Descargar plantilla</button>
+            </section>
+
+            <section class="bulk-step">
+              <span class="num">2</span>
+              <h2>Subí el Excel</h2>
+              <div class="bulk-drop">
+                <b>📊</b>
+                <strong>Arrastrá el archivo o hacé clic</strong>
+                <small>Formatos .xlsx o .xls</small>
+                <input type="file" accept=".xlsx,.xls" aria-label="Archivo Excel" (change)="readExcel($event)" [disabled]="busy()">
+              </div>
+            </section>
+          </div>
+
+          @if (bulkMessage()) { <p class="bulk-msg" role="status">{{ bulkMessage() }}</p> }
+
+          @if (rows().length) {
+            <h2>3. Revisá y confirmá</h2>
+            <p>{{ rows().length }} filas, {{ invalidRows() }} con error</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Fila</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Disponible</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                  @for (r of rows(); track r.row) {
+                    <tr [class.invalid]="r.error">
+                      <td>{{ r.row }}</td>
+                      <td>{{ r.name }}</td>
+                      <td>{{ r.categoryName }}</td>
+                      <td>$ {{ r.price | number:'1.0-2' }}</td>
+                      <td>{{ r.isAvailable ? 'Sí' : 'No' }}</td>
+                      <td>{{ r.error || '✓ OK' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="actions">
+              <button type="button" class="pill" (click)="rows.set([])">Descartar</button>
+              <button type="button" class="pill primary" (click)="saveBulk()" [disabled]="invalidRows() > 0 || busy()">Confirmar carga</button>
+            </div>
+          }
+        } @else {
+          <form class="editor" #pf="ngForm" (ngSubmit)="saveProduct()">
+            <label class="drop">
+              @if (product.imageUrl) { <img [src]="product.imageUrl" alt="Vista previa"><span>Cambiar foto</span> }
+              @else { <b>📷</b>Elegir foto }
+              <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event)" [disabled]="busy()">
+            </label>
+            <div class="fields">
+              <h2>{{ product.id ? 'Editar producto' : 'Nuevo producto' }}</h2>
+              <label class="wide">Nombre<input name="name" [(ngModel)]="product.name" required placeholder="Ej. Fernet con cola"></label>
+              <label>Categoría
+                <select name="cat" [(ngModel)]="product.categoryId" required>
+                  <option [ngValue]="null" disabled>Elegir</option>
+                  @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+                </select>
+              </label>
+              <label>Precio<input type="number" min="0" step="0.01" name="price" [(ngModel)]="product.price" required placeholder="$"></label>
+              <label class="wide">Descripción<textarea name="desc" rows="2" [(ngModel)]="product.description"></textarea></label>
+              <label class="switch"><input type="checkbox" name="av" [(ngModel)]="product.isAvailable"><i></i>{{ product.isAvailable ? 'Disponible' : 'Agotado' }}</label>
+              <div class="actions">
+                @if (product.id) { <button type="button" class="pill" (click)="reset()">Descartar</button> }
+                <button class="pill primary" [disabled]="pf.invalid || busy()">{{ product.id ? '💾 Guardar cambios' : '＋ Crear producto' }}</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="filters">
+            <input type="search" [(ngModel)]="query" placeholder="🔍 Buscar producto" aria-label="Buscar producto">
+            <button class="pill" [class.on]="!filter" (click)="filter = 0">Todas</button>
+            @for (c of categories(); track c.id) {
+              <button class="pill" [class.on]="filter === c.id" (click)="filter = c.id">{{ c.name }} ({{ c.products.length }})</button>
+            }
+          </div>
+
+          <div class="catalog">
+            @for (c of categories(); track c.id) {
+              @for (p of c.products; track p.id) {
+                @if ((!filter || filter === c.id) && p.name.toLowerCase().includes(query.toLowerCase())) {
+                  <div class="item" [class.off]="!p.isAvailable">
+                    <div class="photo">@if (p.imageUrl) { <img [src]="p.imageUrl" [alt]="p.name"> } @else { 🍹 }</div>
+                    <div class="info">
+                      <small>{{ c.name }}</small>
+                      <strong>{{ p.name }}</strong>
+                      <b>$ {{ p.price | number:'1.0-2' }}</b>
+                      <button class="state" (click)="toggle(p)" [disabled]="busy()">{{ p.isAvailable ? '● Disponible' : '○ Agotado' }}</button>
+                      <div class="actions">
+                        <button class="pill" (click)="editProduct(p)">✏️ Editar</button>
+                        <button class="pill danger" (click)="remove('products/DeleteProduct/', p)" [attr.aria-label]="'Eliminar ' + p.name">🗑</button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            } @empty { <p>Creá primero una categoría para cargar productos.</p> }
+          </div>
+        }
+      }
+
+      @if (tab() === 'Categorías') {
+        <form class="card" (ngSubmit)="saveCategory()">
+          <label>Nombre<input name="cname" [(ngModel)]="category.name" required></label>
+          <button class="main" [disabled]="!category.name.trim() || busy()">{{ category.id ? 'Guardar cambios' : 'Crear categoría' }}</button>
+          @if (category.id) { <button type="button" (click)="reset()">Cancelar</button> }
+        </form>
+
+        <div cdkDropList (cdkDropListDropped)="dropCategory($event)">
+          @for (c of categories(); track c.id) {
+            <div class="row" cdkDrag cdkDragPreviewContainer="parent" [cdkDragDisabled]="busy()">
+              <span><strong>⠿ {{ c.name }}</strong><small>{{ c.products.length }} productos</small></span>
+              <button (click)="editCategory(c)">Editar</button>
+              <button (click)="remove('categories/DeleteCategory/', c)">Eliminar</button>
+            </div>
+          } @empty { <p>Todavía no hay categorías.</p> }
+        </div>
+      }
+
+      @if (tab() === 'Pedidos') {
+        <div class="stats no-print">
+          <div><b>{{ activeCount() }}</b>en curso</div>
+          <div><b>{{ unpaidCount() }}</b>sin cobrar</div>
+          <div><b>$ {{ paidToday() | number:'1.0-2' }}</b>cobrado hoy</div>
+          <button
+            type="button"
+            class="pill primary"
+            [disabled]="selectedOrderIds().size === 0 || busy()"
+            (click)="printSelectedOrders()">
+            🖨️ Imprimir ({{ selectedOrderIds().size }})
+          </button>
+          @if (selectedOrderIds().size > 0) {
+            <button type="button" class="pill" (click)="clearSelection()">Limpiar</button>
+          }
+          <span class="toggle">
+            <button [class.on]="!showClosed()" (click)="showClosed.set(false)">🔥 En curso</button>
+            <button [class.on]="showClosed()" (click)="showClosed.set(true)">📁 Cerrados</button>
+          </span>
+        </div>
+
+        <div class="board no-print">
+          @for (col of columns(); track col.status) {
+            <section [attr.data-s]="col.status">
+              <h3>{{ col.title }} <span>{{ col.orders.length }}</span></h3>
+              @for (o of col.orders; track o.id) {
+                <article [class.late]="o.orderStatus < 4 && o.minutes >= 15">
+                  <header>
+                    <label class="pick">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedOrderIds().has(o.id)"
+                        (change)="toggleOrderSelection(o.id)">
+                    </label>
+                  </header>
+                  <ul>
+                    @for (d of o.details; track $index) {
+                      <li><b>{{ d.quantity }} ×</b> {{ d.productName }}
+                        @for (x of d.options; track $index) { <small>{{ x.name }}</small> }
+                      </li>
+                    }
+                  </ul>
+                  <div class="total">
+                    <strong>$ {{ o.total | number:'1.0-2' }}</strong>
+                    @if (o.paymentStatus === 2) { <span class="paid">✓ Pagado</span> }
+                    @else { <button class="charge" (click)="pay(o.id)" [disabled]="busy()">💵 Cobrar</button> }
+                  </div>
+                  @if (o.orderStatus < 5) {
+                    <button class="main" (click)="setStatus(o.id, o.orderStatus + 1)" [disabled]="busy()">{{ actions[o.orderStatus - 1] }}</button>
+                    <button class="link" (click)="cancel(o.id)" [disabled]="busy()">✕ Cancelar pedido</button>
+                  }
+                </article>
+              } @empty { <p class="none">Sin pedidos</p> }
+            </section>
+          }
+        </div>
+
+        <section class="print-area">
+          @for (o of ordersToPrint(); track o.id) {
+            <div class="ticket">
+              <div class="ticket-head">
+                <strong>Pedido #{{ o.id }}</strong>
+                <span>{{ states[o.orderStatus - 1] }}</span>
+                <time>{{ o.createdAtUtc | date:'dd/MM HH:mm' }}</time>
+              </div>
+              @if (o.notes) {
+                <p class="ticket-notes">Nota: {{ o.notes }}</p>
+              }
+              <ul>
+                @for (d of o.details; track $index) {
+                  <li>
+                    <b>{{ d.quantity }} ×</b> {{ d.productName }}
+                    @if (d.options?.length) {
+                      <span>({{ d.options.map(x => x.name).join(', ') }})</span>
+                    }
+                  </li>
+                }
+              </ul>
+              <div class="ticket-foot">
+                <span>{{ o.paymentStatus === 2 ? 'Pagado' : 'Sin cobrar' }}</span>
+                <strong>Total: $ {{ o.total | number:'1.0-2' }}</strong>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      @if (tab() === 'QR' && qr()) {
+        <img class="qr" [src]="'data:image/png;base64,' + qr().qrCodeBase64" alt="QR del menú">
+        <p>{{ qr().menuUrl }}</p>
+        <a [href]="'data:image/png;base64,' + qr().qrCodeBase64" download="qr-menu.png">Descargar QR</a>
+      }
+    </main>
+  </div>
+}
+<app-dialog></app-dialog>
