@@ -36,8 +36,7 @@ namespace DrinksOrdering.Services
 
                     Products = c.Products
                         .Where(p =>
-                            p.EstablishmentId == establishmentId &&
-                            p.IsAvailable)
+                            p.EstablishmentId == establishmentId)
                         .OrderBy(p => p.Name)
                         .Select(p => new ProductResponse
                         {

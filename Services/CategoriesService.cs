@@ -71,8 +71,8 @@ public class CategoriesService(AppDbContext db) : ICategoriesService
             .ToListAsync(ct);
 
         return entities
-            .Select(MapToResponse)
-            .ToList();
+    .   Select(c => MapToResponse(c))
+        .ToList();
     }
 
     public async Task<CategoryResponse?> UpdateAsync(

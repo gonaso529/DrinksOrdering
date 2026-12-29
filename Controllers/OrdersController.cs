@@ -25,7 +25,7 @@ CancellationToken ct)
     {
         try
         {
-            var order = await orderService.CreateAsync(request, tenantId, ct);
+            var order = await orderService.CreateAsync(request, ct);
 
             var response = OrderMapper.MapOrderResponse(order.Order);
 

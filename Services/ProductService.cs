@@ -9,6 +9,8 @@ namespace DrinksOrdering.Services;
 
 public class ProductService(AppDbContext db) : IProductService
 {
+    private const int MaxBulkProducts = 500;
+
     public async Task<ProductOperationResult> CreateAsync(
         ProductRequest request,
         int establishmentId,
@@ -55,6 +57,83 @@ public class ProductService(AppDbContext db) : IProductService
         {
             Status = ProductOperationStatus.Created,
             Product = MapToResponse(entity)
+        };
+    }
+
+    public async Task<ProductOperationResult> CreateManyAsync(
+        List<ProductRequest> requests,
+        int establishmentId,
+        CancellationToken ct)
+    {
+        if (requests.Count == 0 || requests.Count > MaxBulkProducts)
+        {
+            throw new ArgumentException(
+                $"La carga debe tener entre 1 y {MaxBulkProducts} productos.");
+        }
+
+        if (!await IsEstablishmentActiveAsync(establishmentId, ct))
+        {
+            return new ProductOperationResult
+            {
+                Status = ProductOperationStatus.EstablishmentInactive
+            };
+        }
+
+        var categoryIds = await db.Categories
+            .AsNoTracking()
+            .Where(c => c.EstablishmentId == establishmentId)
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+
+        var errors = new List<string>();
+        var entities = new List<Product>();
+
+        for (var i = 0; i < requests.Count; i++)
+        {
+            var request = requests[i];
+            // La fila 1 del Excel son los encabezados.
+            var row = i + 2;
+
+            try
+            {
+                ValidateRequest(request);
+            }
+            catch (ArgumentException ex)
+            {
+                errors.Add($"Fila {row}: {ex.Message}");
+                continue;
+            }
+
+            if (!categoryIds.Contains(request.CategoryId))
+                errors.Add($"Fila {row}: categoría inexistente.");
+            else if (request.Name.Trim().Length > 150)
+                errors.Add($"Fila {row}: el nombre supera los 150 caracteres.");
+            else if (request.Description?.Length > 500)
+                errors.Add($"Fila {row}: la descripción supera los 500 caracteres.");
+            else
+                entities.Add(new Product
+                {
+                    EstablishmentId = establishmentId,
+                    CategoryId = request.CategoryId,
+                    Name = request.Name.Trim(),
+                    Description = request.Description,
+                    ImageUrl = request.ImageUrl,
+                    Price = request.Price,
+                    IsAvailable = request.IsAvailable
+                });
+        }
+
+        // Si hay un error no se guarda ninguna fila.
+        if (errors.Count > 0)
+            throw new ArgumentException(string.Join(" ", errors.Take(10)));
+
+        db.Products.AddRange(entities);
+        await db.SaveChangesAsync(ct);
+
+        return new ProductOperationResult
+        {
+            Status = ProductOperationStatus.Created,
+            CreatedCount = entities.Count
         };
     }
 

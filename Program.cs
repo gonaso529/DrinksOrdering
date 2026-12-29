@@ -152,6 +152,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(webRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot)
+});
+
 app.UseCors("Angular");
 
 app.UseAuthentication();

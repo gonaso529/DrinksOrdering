@@ -7,6 +7,8 @@ namespace DrinksOrdering.Services.Interfaces
     {
         Task<ProductOperationResult> CreateAsync(ProductRequest request, int establishmentId, CancellationToken ct);
 
+        Task<ProductOperationResult> CreateManyAsync(List<ProductRequest> requests, int establishmentId, CancellationToken ct);
+
         Task<ProductResponse?> GetByIdAsync(int id, int establishmentId, CancellationToken ct);
 
         Task<ProductOperationResult> UpdateAsync(int id, ProductRequest request, int establishmentId, CancellationToken ct);
@@ -33,6 +35,8 @@ namespace DrinksOrdering.Services.Interfaces
         public ProductOperationStatus Status { get; set; }
 
         public ProductResponse? Product { get; set; }
+
+        public int CreatedCount { get; set; }
     }
 }
 
