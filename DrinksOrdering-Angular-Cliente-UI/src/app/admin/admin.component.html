@@ -193,6 +193,12 @@
           <span class="toggle">
             <button [class.on]="!showClosed()" (click)="showClosed.set(false)">🔥 En curso</button>
             <button [class.on]="showClosed()" (click)="showClosed.set(true)">📁 Cerrados</button>
+            <button
+            type="button"
+            class="pill"
+            (click)="toggleSound()">
+            {{ soundEnabled() ? '🔔 Sonido ON' : '🔕 Silenciado' }}
+</button>
           </span>
         </div>
 
@@ -268,6 +274,51 @@
           }
         </section>
       }
+
+      <!-- @if (tab() === 'Caja') {
+      <section class="cash-close">
+        <div class="cash-toolbar no-print">
+          <label>
+            Fecha del cierre:
+            <input type="date" [ngModel]="cashCloseDate()" (ngModelChange)="cashCloseDate.set($event)">
+          </label>
+          <button type="button" class="pill" (click)="run(() => load())" [disabled]="busy()">🔄 Actualizar</button>
+          <button type="button" class="pill" (click)="exportCashCloseExcel()" [disabled]="!dayOrders().length">📊 Exportar Excel</button>
+          <button type="button" class="pill primary" (click)="printCashClose()" [disabled]="!dayOrders().length">🖨️ Imprimir cierre</button>
+        </div>
+
+        <div class="stats">
+          <div><b>$ {{ cashCollected() | number:'1.0-2' }}</b>cobrado</div>
+          <div><b>$ {{ cashPending() | number:'1.0-2' }}</b>sin cobrar</div>
+          <div><b>{{ deliveredCountDay() }}</b>entregados</div>
+          <div><b>{{ cancelledCountDay() }}</b>cancelados</div>
+        </div>
+
+        <h2>Detalle por producto</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Unidades</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of topProductsDay(); track item.name) {
+                <tr>
+                  <td>{{ item.name }}</td>
+                  <td>{{ item.qty }}</td>
+                  <td>$ {{ item.subtotal | number:'1.0-2' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3">No hay pedidos registrados en la fecha seleccionada.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      } -->
 
       @if (tab() === 'QR' && qr()) {
         <img class="qr" [src]="'data:image/png;base64,' + qr().qrCodeBase64" alt="QR del menú">
