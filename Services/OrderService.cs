@@ -59,7 +59,8 @@ public class OrderService: IOrderService
             OrderStatus = OrderStatus.Pending,
             PaymentStatus = PaymentStatus.Pending,
             CreatedAtUtc = DateTime.UtcNow,
-            EstablishmentId = request.EstablishmentId
+            EstablishmentId = request.EstablishmentId,
+            Notes = request.Notes
         };
 
         foreach (var item in request.Items)

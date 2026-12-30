@@ -77,6 +77,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IUsersService, UserService >();
 
 builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
+builder.Services.AddScoped<ITabService, TabService>();
 
 // JWT Configuration
 var jwtKey = builder.Configuration["Jwt:Key"]

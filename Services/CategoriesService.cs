@@ -94,6 +94,7 @@ public class CategoriesService(AppDbContext db) : ICategoriesService
 
         entity.Name = request.Name.Trim();
         entity.SortOrder = request.SortOrder;
+        entity.IsVisible = request.IsVisible;
 
         await db.SaveChangesAsync(ct);
 
@@ -145,7 +146,8 @@ public class CategoriesService(AppDbContext db) : ICategoriesService
         {
             Id = entity.Id,
             Name = entity.Name,
-            SortOrder = entity.SortOrder
+            SortOrder = entity.SortOrder,
+            IsVisible = entity.IsVisible
         };
 
         if (includeProducts)

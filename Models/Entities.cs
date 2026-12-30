@@ -12,6 +12,7 @@ public class Category
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
     public ICollection<Product> Products { get; set; } = new List<Product>();
+    public bool IsVisible { get; set; }
 }
 
 public class Product
@@ -82,6 +83,7 @@ public class Order
     public ICollection<OrderDetail> Details { get; set; } = new List<OrderDetail>();
     public OrderStatus OrderStatus { get; set; }
     public PaymentStatus PaymentStatus { get; set; }
+    public string? Notes { get; set; }
 
 }
 

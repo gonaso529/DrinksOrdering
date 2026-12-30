@@ -9,6 +9,7 @@ export interface Category {
   id: number;
   name: string;
   sortOrder: number;
+  isVisible: boolean;
 }
 
 export interface Product {
@@ -44,4 +45,12 @@ export interface CreateOrderRequest {
     optionIds: number[];
   }[];
 }
+
+  export interface TabDto {
+  id: number;
+  key: string;
+  name: string;
+  sortOrder: number;
+  isVisible: boolean;
+}[]
 

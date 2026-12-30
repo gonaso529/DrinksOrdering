@@ -19,6 +19,7 @@ namespace DrinksOrdering.DTOs.Responses.Order
         public decimal Total { get; set; }
 
         public List<OrderDetailResponse> Details { get; set; } = new();
+        public string? Notes { get; set; }
     }
 
     public class OrderDetailResponse

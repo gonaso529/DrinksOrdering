@@ -102,3 +102,14 @@ article .link:hover:not(:disabled) { background: #fdecea; }
 .row.cdk-drag-preview { box-shadow: 0 10px 25px rgb(0 0 0 / 20%); }
 .row.cdk-drag-placeholder { opacity: .3; }
 .cdk-drop-list-dragging .row:not(.cdk-drag-placeholder) { transition: transform .2s; }
+.order-notes {
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: #fffbeb;
+  border-left: 3px solid #f59e0b;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: #78350f;
+  overflow-wrap: anywhere;
+}

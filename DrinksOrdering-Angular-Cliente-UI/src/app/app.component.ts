@@ -3,7 +3,7 @@ import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from './core/api.service';
-import { CartItem, Category, MenuData, Product } from './core/models';
+import { CartItem, Category, MenuData, Product, TabDto } from './core/models';
 import { environment } from '../environments/environment';
 import { DialogComponent } from '../app/dialog/dialog.component';
 
@@ -30,7 +30,12 @@ export class AppComponent implements OnInit {
   search = signal('');
   orderPublicId = signal('');
   orderResult = signal<unknown>(null);
-  activeTab = signal<'menu' | 'cart' | 'tracking'>('menu');
+  activeTab = signal<string>('menu');
+  tabs = signal([
+    { key: 'menu', name: 'Menú' },
+    { key: 'cart', name: 'Tu pedido' },
+    { key: 'tracking', name: 'Seguimiento' }
+  ]);
   selectedProduct = signal<Product | null>(null);
   detailQuantity = signal(1);
 
@@ -66,11 +71,25 @@ export class AppComponent implements OnInit {
     const id = Number(params.get('establishmentId'));
     if (Number.isInteger(id) && id > 0) this.establishmentId.set(id);
     this.start();
+    this.loadTabs();
     // Actualiza el estado del pedido mientras se mira el seguimiento.
     setInterval(() => {
       if (this.activeTab() === 'tracking' && !this.busy() && this.status() < 5) this.refreshOrder(true);
     }, 10000);
   }
+
+  loadTabs(): void {
+  this.api.getTabs(this.establishmentId()).subscribe({
+    next: (res) => {
+      const visibleSorted = (res ?? [])
+        .filter((t: TabDto) => t.isVisible)
+        .sort((a: TabDto, b: TabDto) => a.sortOrder - b.sortOrder);
+
+      this.tabs.set(visibleSorted);
+    },
+    error: (e) => console.error('No se pudieron cargar los tabs:', e),
+  });
+}
 
   start(): void {
     this.loading.set(true);
@@ -118,11 +137,6 @@ export class AppComponent implements OnInit {
           'El menú no contiene productos para este establecimiento.'
         );
       }
-
-      console.log('MENÚ RECIBIDO:', menu);
-      console.log('CATEGORÍAS:', this.categories());
-      console.log('TOTAL PRODUCTOS:', this.products().length);
-      console.log('PRODUCTOS VISIBLES:', this.visibleProducts());
     },
 
     error: e => {
@@ -149,17 +163,6 @@ export class AppComponent implements OnInit {
 
   this.selectedProduct.set(null);
 }
-
-  // openProduct(product: Product): void { this.selectedProduct.set(product); this.detailQuantity.set(1); }
-
-  // closeProduct(): void { this.selectedProduct.set(null); }
-
-  // addSelectedProduct(): void {
-  //   const product = this.selectedProduct();
-  //   if (!product) return;
-  //   for (let i = 0; i < this.detailQuantity(); i++) this.add(product);
-  //   this.selectedProduct.set(null);
-  // }
 
   add(product: Product): void {
     if(!product.isAvailable) return;

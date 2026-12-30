@@ -54,21 +54,20 @@
       </div>
     }
 
-    <nav class="tabs">
-      <button [class.active]="activeTab() === 'menu'" (click)="activeTab.set('menu')">
-        Menú
+  <nav class="tabs">
+  @for (tab of tabs(); track tab.key) {
+    @if (tab.key !== 'tracking' || orderPublicId()) {
+      <button
+        [class.active]="activeTab() === tab.key"
+        (click)="activeTab.set(tab.key)">
+        {{ tab.name }}
+        @if (tab.key === 'cart') {
+          <span class="tab-count">{{ cartCount() }}</span>
+        }
       </button>
-
-      <button [class.active]="activeTab() === 'cart'" (click)="activeTab.set('cart')">
-        Tu pedido <span class="tab-count">{{ cartCount() }}</span>
-      </button>
-
-      @if (orderPublicId()) {
-        <button [class.active]="activeTab() === 'tracking'" (click)="activeTab.set('tracking')">
-          Seguimiento
-        </button>
-      }
-    </nav>
+      } 
+    }
+  </nav>
 
     @if (activeTab() === 'menu') {
       <section class="menu-section">

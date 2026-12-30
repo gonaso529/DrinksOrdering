@@ -19,7 +19,9 @@ const emptyProduct = () => ({ id: 0, categoryId: null as number | null, name: ''
 })
 export class AdminComponent implements OnInit, OnDestroy {
   api = inject(AdminApi);
-  tabs = ['Pedidos', 'Productos', 'Categorías', 'QR'];
+  tabs = ['Pedidos', 'Productos', 'Categorías', 'Tabs', 'QR'];
+  menuTabs = signal<any[]>([]);
+  menuTab = { id: 0, key: '', name: '', sortOrder: 0, isVisible: true };
   states = ['Pendiente', 'Confirmado', 'Preparando', 'Listo', 'Entregado', 'Cancelado'];
   tab = signal('Pedidos');
   categories = signal<any[]>([]);
@@ -94,13 +96,21 @@ export class AdminComponent implements OnInit, OnDestroy {
     if (tab === 'Pedidos') this.orders.set((await this.api.call('GET', 'orders/GetAllOrders?pageSize=50')).items
       .map((o: any) => ({ ...o, createdAtUtc: o.createdAtUtc.replace(/Z?$/, 'Z'),
         minutes: Math.max(0, Math.floor((Date.now() - Date.parse(o.createdAtUtc.replace(/Z?$/, 'Z'))) / 60000)) })));
+   else if (tab === 'Tabs') this.menuTabs.set((await this.api.call('GET', 'tabs/GetMyTabs'))
+  .sort((a: any, b: any) => a.sortOrder - b.sortOrder));
     else if (tab === 'QR') this.qr.set(await this.api.call('GET', 'qr/GetQr'));
+    else if (tab === 'Productos') this.categories.set(await this.api.call('GET', `menu/GetMenu/${this.api.session()!.establishmentId}`));
     // El menú incluye también los productos agotados.
-    else this.categories.set(await this.api.call('GET', `menu/GetMenu/${this.api.session()!.establishmentId}`));
+    else this.categories.set(await this.api.call('GET', `categories/GetCategories/${this.api.session()!.establishmentId}`));
   }
 
   go(tab: string) { this.tab.set(tab); this.reset(); this.run(() => this.load()); }
-  reset() { this.product = emptyProduct(); this.category = { id: 0, name: '', sortOrder: 0 }; }
+  
+  reset() {
+  this.product = emptyProduct();
+  this.category = { id: 0, name: '', sortOrder: 0 };
+  this.menuTab = { id: 0, key: '', name: '', sortOrder: 0, isVisible: true };
+}
 
   login() {
     this.submit(async () => {
@@ -174,6 +184,52 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.reset();
     await this.load();
     });
+  }
+
+  saveMenuTab() {
+  const { id, ...body } = this.menuTab;
+  if (!id) {
+    body.key = this.clean(body.name).replace(/\s+/g, '-');
+    body.sortOrder = Math.max(-1, ...this.menuTabs().map(t => t.sortOrder)) + 1;
+  }
+  this.submit(async () => {
+    await this.api.call(id ? 'PUT' : 'POST', id ? `tabs/UpdateTab/${id}` : 'tabs/CreateTab', body);
+    this.reset();
+    await this.load();
+  });
+}
+
+  editMenuTab(t: any) { this.menuTab = { ...t }; }
+
+  dropMenuTab(event: CdkDragDrop<unknown>) {
+  if (this.busy() || event.previousIndex === event.currentIndex) return;
+  const list = [...this.menuTabs()];
+  moveItemInArray(list, event.previousIndex, event.currentIndex);
+  const ordered = list.map((t, i) => ({ ...t, sortOrder: i }));
+  this.menuTabs.set(ordered);
+  this.submit(async () => {
+    try {
+      for (const t of ordered) {
+        await this.api.call('PUT', `tabs/UpdateTab/${t.id}`, t);
+      }
+    } finally {
+      await this.load();
+    }
+  });
+  }
+
+  toggleMenuTab(t: any) {
+  this.submit(async () => {
+    await this.api.call('PUT', `tabs/UpdateTab/${t.id}`, { ...t, isVisible: !t.isVisible });
+    await this.load();
+  });
+  }
+
+  toggleMenuCategory(c: any) {
+  this.submit(async () => {
+    await this.api.call('PUT', `categories/UpdateCategory/${c.id}`, { ...c, isVisible: !c.isVisible });
+    await this.load();
+  });
   }
 
   editProduct(p: any) { this.product = { ...p }; scrollTo({ top: 0 }); }

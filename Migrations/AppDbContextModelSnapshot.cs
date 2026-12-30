@@ -38,6 +38,9 @@ namespace DrinksOrdering.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -131,6 +134,9 @@ namespace DrinksOrdering.Migrations
 
                     b.Property<bool>("IsPrinted")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("OrderNumber")
                         .ValueGeneratedOnAdd()

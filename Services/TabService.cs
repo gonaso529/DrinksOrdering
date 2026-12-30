@@ -40,6 +40,29 @@ public class TabService : ITabService
         return await Query(mine);
     }
 
+    public async Task<TabDto?> CreateAsync(CreateTabDto dto)
+    {
+        var establishmentId = _tenant.EstablishmentId;
+        var key = dto.Key.Trim().ToLower();
+
+        if (await _db.Tabs.AnyAsync(t => t.EstablishmentId == establishmentId && t.Key == key))
+            return null;
+
+        var tab = new Tab
+        {
+            EstablishmentId = establishmentId,
+            Key = key,
+            Name = dto.Name.Trim(),
+            SortOrder = dto.SortOrder,
+            IsVisible = dto.IsVisible
+        };
+
+        _db.Tabs.Add(tab);
+        await _db.SaveChangesAsync();
+
+        return new TabDto(tab.Id, tab.Key, tab.Name, tab.SortOrder, tab.IsVisible);
+    }
+
     public async Task<bool> UpdateAsync(int id, UpdateTabDto dto)
     {
         var tab = await Find(id);

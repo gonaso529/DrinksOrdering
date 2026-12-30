@@ -6,6 +6,7 @@ namespace DrinksOrdering.Services.Interfaces
     {
         Task<List<TabDto>> GetPublicAsync(int establishmentId);
         Task<List<TabDto>> GetMineAsync();
+        Task<TabDto?> CreateAsync(CreateTabDto dto);
         Task<bool> UpdateAsync(int id, UpdateTabDto dto);
         Task<bool> DeleteAsync(int id);   
     }

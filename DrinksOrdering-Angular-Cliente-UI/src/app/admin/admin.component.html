@@ -147,13 +147,33 @@
         <div cdkDropList (cdkDropListDropped)="dropCategory($event)">
           @for (c of categories(); track c.id) {
             <div class="row" cdkDrag cdkDragPreviewContainer="parent" [cdkDragDisabled]="busy()">
-              <span><strong>⠿ {{ c.name }}</strong><small>{{ c.products.length }} productos</small></span>
+              <span><strong>⠿ {{ c.name }}</strong></span>
               <button (click)="editCategory(c)">Editar</button>
+              <button (click)="toggleMenuCategory(c)" [disabled]="busy()">{{ c.isVisible ? 'Ocultar' : 'Mostrar' }}</button>
               <button (click)="remove('categories/DeleteCategory/', c)">Eliminar</button>
             </div>
           } @empty { <p>Todavía no hay categorías.</p> }
         </div>
       }
+
+      @if (tab() === 'Tabs') {
+      <form class="card" (ngSubmit)="saveMenuTab()">
+        <label>Nombre<input name="tname" [(ngModel)]="menuTab.name" required></label>
+        <button class="main" [disabled]="!menuTab.name.trim() || busy()">{{ menuTab.id ? 'Guardar cambios' : 'Crear tab' }}</button>
+        @if (menuTab.id) { <button type="button" (click)="reset()">Cancelar</button> }
+      </form>
+
+      <div cdkDropList (cdkDropListDropped)="dropMenuTab($event)">
+        @for (t of menuTabs(); track t.id) {
+          <div class="row" cdkDrag cdkDragPreviewContainer="parent" [cdkDragDisabled]="busy()">
+            <span><strong>⠿ {{ t.name }}</strong></span>
+            <button (click)="editMenuTab(t)">Editar</button>
+            <button (click)="toggleMenuTab(t)" [disabled]="busy()">{{ t.isVisible ? 'Ocultar' : 'Mostrar' }}</button>
+            <button (click)="remove('tabs/DeleteTab/', t)">Eliminar</button>
+          </div>
+        } @empty { <p>Todavía no hay tabs.</p> }
+      </div>
+    } 
 
       @if (tab() === 'Pedidos') {
         <div class="stats no-print">
@@ -182,31 +202,38 @@
               <h3>{{ col.title }} <span>{{ col.orders.length }}</span></h3>
               @for (o of col.orders; track o.id) {
                 <article [class.late]="o.orderStatus < 4 && o.minutes >= 15">
-                  <header>
-                    <label class="pick">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedOrderIds().has(o.id)"
-                        (change)="toggleOrderSelection(o.id)">
-                    </label>
-                  </header>
-                  <ul>
-                    @for (d of o.details; track $index) {
-                      <li><b>{{ d.quantity }} ×</b> {{ d.productName }}
-                        @for (x of d.options; track $index) { <small>{{ x.name }}</small> }
-                      </li>
-                    }
-                  </ul>
-                  <div class="total">
-                    <strong>$ {{ o.total | number:'1.0-2' }}</strong>
-                    @if (o.paymentStatus === 2) { <span class="paid">✓ Pagado</span> }
-                    @else { <button class="charge" (click)="pay(o.id)" [disabled]="busy()">💵 Cobrar</button> }
-                  </div>
-                  @if (o.orderStatus < 5) {
-                    <button class="main" (click)="setStatus(o.id, o.orderStatus + 1)" [disabled]="busy()">{{ actions[o.orderStatus - 1] }}</button>
-                    <button class="link" (click)="cancel(o.id)" [disabled]="busy()">✕ Cancelar pedido</button>
+                <header>
+                  <label class="pick">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedOrderIds().has(o.id)"
+                      (change)="toggleOrderSelection(o.id)">
+                  </label>
+                </header>
+
+                <ul>
+                  @for (d of o.details; track $index) {
+                    <li><b>{{ d.quantity }} ×</b> {{ d.productName }}
+                      @for (x of d.options; track $index) { <small>{{ x.name }}</small> }
+                    </li>
                   }
-                </article>
+                </ul>
+
+                @if (o.notes) {
+                  <p class="order-notes">📝 {{ o.notes.trim() }}</p>
+                }
+
+        <div class="total">
+          <strong>$ {{ o.total | number:'1.0-2' }}</strong>
+          @if (o.paymentStatus === 2) { <span class="paid">✓ Pagado</span> }
+          @else { <button class="charge" (click)="pay(o.id)" [disabled]="busy()">💵 Cobrar</button> }
+        </div>
+
+        @if (o.orderStatus < 5) {
+          <button class="main" (click)="setStatus(o.id, o.orderStatus + 1)" [disabled]="busy()">{{ actions[o.orderStatus - 1] }}</button>
+          <button class="link" (click)="cancel(o.id)" [disabled]="busy()">✕ Cancelar pedido</button>
+        }
+        </article>
               } @empty { <p class="none">Sin pedidos</p> }
             </section>
           }

@@ -20,4 +20,8 @@
     <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
+  <PropertyGroup>
+	<TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
+	<DefaultItemExcludes>$(DefaultItemExcludes);DrinksOrdering-Angular-Cliente-UI\**</DefaultItemExcludes>
+  </PropertyGroup>
 </Project>

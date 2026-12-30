@@ -5,7 +5,7 @@ import {
   HttpHeaders
 } from '@angular/common/http';
 
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -14,7 +14,8 @@ import {
   Category,
   CreateOrderRequest,
   MenuData,
-  Product
+  Product,
+  TabDto
 } from './models';
 
 @Injectable({
@@ -148,6 +149,10 @@ export class ApiService {
 
           sortOrder: Number(
             category['sortOrder'] ?? category['SortOrder'] ?? index
+          ),
+
+          isVisible: Boolean (
+            category['isVisible'] ?? category ['IsVisible'] ?? index
           )
         };
       }
@@ -252,5 +257,29 @@ export class ApiService {
       }
     );
   }
+
+  getTabs(establishmentId: number): Observable<TabDto[]> {
+  if (establishmentId <= 0) {
+    return throwError(() => new Error('El establecimiento indicado no es válido.'));
+  }
+
+  return this.http
+    .get<ApiResponse<TabDto[]>>(
+      `${this.base}/tabs/GetTabs/${establishmentId}`,
+      {
+        headers: this.headers(),
+      }
+    )
+    .pipe(
+      map((raw) => this.unwrap<TabDto[]>(raw)),
+      catchError((err) => {
+        const message =
+          err?.error?.message ??
+          err?.message ??
+          'No se pudieron obtener los tabs.';
+        return throwError(() => new Error(message));
+      })
+    );
+}
 }
 

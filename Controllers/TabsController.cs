@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using DrinksOrdering.DTOs.Requests.Tabs;
 
-using DrinksOrdering.DTOs.Common;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-
 [ApiController]
 [Route("api/tabs")]
 [Authorize]
@@ -56,6 +52,20 @@ public class TabsController : ControllerBase
                 "Tabs obtenidos correctamente."
             )
         );
+    }
+
+    [HttpPost("CreateTab")]
+    public async Task<IActionResult> CreateTab([FromBody] CreateTabDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Key) || string.IsNullOrWhiteSpace(dto.Name))
+            return BadRequest(ApiResponse<TabDto>.Fail("La clave y el nombre son obligatorios."));
+
+        var tab = await _tabs.CreateAsync(dto);
+
+        if (tab is null)
+            return BadRequest(ApiResponse<TabDto>.Fail("Ya existe un tab con esa clave."));
+
+        return Ok(ApiResponse<TabDto>.Ok(tab, "Tab creado correctamente."));
     }
 
     // Actualizar tab

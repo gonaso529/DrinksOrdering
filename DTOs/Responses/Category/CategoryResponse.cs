@@ -8,5 +8,6 @@ namespace DrinksOrdering.DTOs.Responses
         public string Name { get; set; } = string.Empty;
         public int SortOrder { get; set; }
         public List<ProductResponse> Products { get; set; } = new();
+        public bool IsVisible { get; set; }
     }
 }

@@ -16,6 +16,7 @@ namespace DrinksOrdering.Mappers
                 OrderStatus = order.OrderStatus,
                 PaymentStatus = order.PaymentStatus,
                 Total = order.Total,
+                Notes = order.Notes,
                 
 
                 Details = order.Details.Select(d => new OrderDetailResponse

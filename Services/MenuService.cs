@@ -25,7 +25,7 @@ namespace DrinksOrdering.Services
             // Obtener categorías y productos disponibles.
             var entities = await db.Categories
                 .AsNoTracking()
-                .Where(c => c.EstablishmentId == establishmentId)
+                .Where(c => c.EstablishmentId == establishmentId && c.IsVisible)
                 .OrderBy(c => c.SortOrder)
                 .ThenBy(c => c.Name)
                 .Select(c => new CategoryResponse
@@ -33,6 +33,7 @@ namespace DrinksOrdering.Services
                     Id = c.Id,
                     Name = c.Name,
                     SortOrder = c.SortOrder,
+                    IsVisible = c.IsVisible,
 
                     Products = c.Products
                         .Where(p =>
